@@ -1,14 +1,13 @@
 import json
 import logging
-import anthropic
-from src.config import ANTHROPIC_API_KEY, CLAUDE_MODEL
+from src.claude_client import create_client
+from src.config import CLAUDE_MODEL
 
 logger = logging.getLogger(__name__)
-_client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
+_client = create_client()
 
 # Haiku 5.5 は思考がデフォルトで有効。低 effort にしてトークン消費を抑える
-# （固定中の SDK は output_config 引数を持たないため extra_body で渡す）
-EXTRA_BODY = {"output_config": {"effort": "low"}}
+OUTPUT_CONFIG = {"effort": "low"}
 
 
 def _response_text(resp) -> str:
@@ -55,7 +54,7 @@ def parse_message(content: str) -> dict:
         resp = _client.messages.create(
             model=CLAUDE_MODEL,
             max_tokens=2048,
-            extra_body=EXTRA_BODY,
+            output_config=OUTPUT_CONFIG,
             system=PARSE_SYSTEM,
             messages=[{"role": "user", "content": content}],
         )
@@ -109,7 +108,7 @@ def generate_weekly_report(tasks: list[dict], today: str, sheets_url: str = "") 
         resp = _client.messages.create(
             model=CLAUDE_MODEL,
             max_tokens=4096,
-            extra_body=EXTRA_BODY,
+            output_config=OUTPUT_CONFIG,
             system=REPORT_SYSTEM.format(today=today),
             messages=[{"role": "user", "content": f"未完了タスク一覧:\n{task_text}"}],
         )

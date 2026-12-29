@@ -11,7 +11,6 @@ TASK_CHANNELS = [c.strip() for c in _task_channels_raw.split(",") if c.strip()]
 REPORT_CHANNEL = os.getenv("REPORT_CHANNEL", "general")   # 週次レポート投稿先チャンネル名
 
 # Claude API
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 CLAUDE_MODEL = "claude-haiku-5-5"  # コスト最小化
 
 # Google Sheets
