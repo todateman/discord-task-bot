@@ -12,7 +12,7 @@ REPORT_CHANNEL = os.getenv("REPORT_CHANNEL", "general")   # 週次レポート�
 
 # Claude API
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
-CLAUDE_MODEL = "claude-haiku-4-5-20251001"  # コスト最小化
+CLAUDE_MODEL = "claude-haiku-5-5"  # コスト最小化
 
 # Google Sheets
 SPREADSHEET_ID = os.getenv("SPREADSHEET_ID")
