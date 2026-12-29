@@ -313,6 +313,38 @@ Google 認証情報は `GOOGLE_CREDENTIALS`（JSON文字列）として環境変
 
 ---
 
+## API キーを使わない認証（ワークロード ID フェデレーション）
+
+Fly.io のマシンが発行する OIDC トークンで Claude API を認証します。期限切れする API キーの管理が不要になります。
+
+1. 本番マシンで ID トークンのクレームを確認（トークン本体は表示されません）
+
+   ```bash
+   fly ssh console -a discord-task-bot -C "sh -c 'cd /app && python -m src.claude_client'"
+   ```
+
+2. [Claude Console の Workload identity](https://platform.claude.com/keys/workload-identity) で **Connect workload** → **Custom OIDC** を選び、次を設定
+   - Issuer URL: 上で表示された `iss`
+   - Subject: `sub` は `組織:アプリ:マシン名` の形式なので、マシン名部分を `*` にする（例: `my-org:discord-task-bot:*`）
+   - Audience: `https://api.anthropic.com`
+   - Scope: `workspace:inference`
+3. 発行された ID をシークレットに登録
+
+   ```bash
+   fly secrets set ANTHROPIC_FEDERATION_RULE_ID=fdrl_xxx ANTHROPIC_ORGANIZATION_ID=xxx -a discord-task-bot
+   ```
+
+   サービスアカウント ID（`ANTHROPIC_SERVICE_ACCOUNT_ID`）は任意です。規則が複数のワークスペースを対象にする場合は `ANTHROPIC_WORKSPACE_ID` も必要です。
+4. 投稿への返信を確認できたら、API キーを削除し、Console 側でも無効化
+
+   ```bash
+   fly secrets unset ANTHROPIC_API_KEY -a discord-task-bot
+   ```
+
+ローカル実行では従来どおり `.env` の `ANTHROPIC_API_KEY` を使います。
+
+---
+
 ## コスト目安（月額）
 
 | 項目 | 無料枠 | 超過時 |
@@ -335,8 +367,7 @@ Claude Haiku の消費トークン目安（1ヶ月）:
 | パッケージ | バージョン | 用途 |
 | --- | --- | --- |
 | discord.py | 2.3.2 | Discord Bot フレームワーク |
-| anthropic | 0.34.2 | Claude API クライアント |
-| httpx | 0.27.2 | anthropic 依存の互換バージョン固定 |
+| anthropic | 2.25.0 | Claude API クライアント |
 | google-api-python-client | 2.143.0 | Google Sheets API |
 | google-auth | 2.34.0 | Google 認証 |
 | APScheduler | 3.10.4 | 週次スケジューラ |
