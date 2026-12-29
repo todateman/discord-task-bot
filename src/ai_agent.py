@@ -6,6 +6,19 @@ from src.config import ANTHROPIC_API_KEY, CLAUDE_MODEL
 logger = logging.getLogger(__name__)
 _client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
 
+# Haiku 5.5 は思考がデフォルトで有効。低 effort にしてトークン消費を抑える
+# （固定中の SDK は output_config 引数を持たないため extra_body で渡す）
+EXTRA_BODY = {"output_config": {"effort": "low"}}
+
+
+def _response_text(resp) -> str:
+    """thinking ブロックを飛ばして本文テキストを返す"""
+    text = "".join(b.text for b in resp.content if b.type == "text").strip()
+    if not text:
+        raise ValueError(f"本文のない応答です (stop_reason={resp.stop_reason})")
+    return text
+
+
 # ──────────────────────────────────────────────
 # メッセージ解析
 # ──────────────────────────────────────────────
@@ -39,11 +52,12 @@ def parse_message(content: str) -> dict:
     try:
         resp = _client.messages.create(
             model=CLAUDE_MODEL,
-            max_tokens=300,
+            max_tokens=2048,
+            extra_body=EXTRA_BODY,
             system=PARSE_SYSTEM,
             messages=[{"role": "user", "content": content}],
         )
-        text = resp.content[0].text.strip()
+        text = _response_text(resp)
         # JSONブロックのみ抽出
         if "```" in text:
             text = text.split("```")[1]
@@ -90,11 +104,12 @@ def generate_weekly_report(tasks: list[dict], today: str) -> str:
     try:
         resp = _client.messages.create(
             model=CLAUDE_MODEL,
-            max_tokens=600,
+            max_tokens=4096,
+            extra_body=EXTRA_BODY,
             system=REPORT_SYSTEM.format(today=today),
             messages=[{"role": "user", "content": f"未完了タスク一覧:\n{task_text}"}],
         )
-        return resp.content[0].text.strip()
+        return _response_text(resp)
     except Exception as e:
         logger.error(f"generate_weekly_report エラー: {e}")
         # フォールバック: シンプルなリスト
